@@ -1,473 +1,1397 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>내 PC 속 이미지 편집기 Pro Max (Dark)</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
-    <style>
-        /* 기본(라이트 모드) 테마 변수 설정 */
-        :root {
-            --bg-color: #f0f2f5;
-            --text-color: #333;
-            --panel-bg: white;
-            --panel-shadow: rgba(0,0,0,0.05);
-            --img-bg: #e0e0e0;
-            --radio-bg: #e8eaf6;
-            --radio-border: #c5cae9;
-            --radio-hover: #c5cae9;
-            --input-bg: white;
-            --input-border: #ccc;
-            --input-disabled: #f5f5f5;
-            --input-disabled-text: #999;
-            --format-bg: #e0f2f1;
-            --format-border: #b2dfdb;
-            --format-hover: #b2dfdb;
-            --lock-bg: #fff3e0;
-            --lock-border: #ffe0b2;
-            --lock-text: #e65100;
-            --lock-hover: #ffe0b2;
-            --divider: #eee;
-            --title-color: #1a237e;
-            --desc-color: #7f8c8d;
-        }
-
-        /* 다크 모드 테마 변수 설정 */
-        body.dark-mode {
-            --bg-color: #121212;
-            --text-color: #e0e0e0;
-            --panel-bg: #1e1e1e;
-            --panel-shadow: rgba(0,0,0,0.5);
-            --img-bg: #2c2c2c;
-            --radio-bg: #333;
-            --radio-border: #555;
-            --radio-hover: #444;
-            --input-bg: #333;
-            --input-border: #555;
-            --input-disabled: #222;
-            --input-disabled-text: #777;
-            --format-bg: #263238;
-            --format-border: #37474f;
-            --format-hover: #37474f;
-            --lock-bg: #3e2723;
-            --lock-border: #4e342e;
-            --lock-text: #ffb74d;
-            --lock-hover: #4e342e;
-            --divider: #444;
-            --title-color: #90caf9;
-            --desc-color: #aaa;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 30px 20px;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            transition: background-color 0.3s, color 0.3s;
-        }
-        
-        .header-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        h1 { margin: 0; color: var(--title-color); transition: color 0.3s; }
-        
-        /* 테마 변경 버튼 스타일 */
-        #theme-toggle {
-            padding: 8px 16px;
-            border-radius: 20px;
-            border: none;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-            background-color: #333;
-            color: white;
-            transition: all 0.3s;
-        }
-        body.dark-mode #theme-toggle {
-            background-color: #f1c40f;
-            color: #333;
-        }
-
-        .panel {
-            background: var(--panel-bg);
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px var(--panel-shadow);
-            margin-bottom: 20px;
-            transition: background 0.3s, box-shadow 0.3s;
-        }
-        .img-container {
-            max-width: 100%;
-            max-height: 500px;
-            margin-bottom: 20px;
-            background-color: var(--img-bg);
-            border-radius: 8px;
-            overflow: hidden;
-            transition: background 0.3s;
-        }
-        img { max-width: 100%; }
-        
-        .radio-group { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
-        .radio-label {
-            cursor: pointer; padding: 8px 12px; background-color: var(--radio-bg);
-            border-radius: 6px; border: 1px solid var(--radio-border); transition: all 0.2s; font-size: 14px;
-            color: var(--text-color);
-        }
-        .radio-label:hover { background-color: var(--radio-hover); }
-        input[type="radio"]:checked + .radio-label {
-            background-color: #3f51b5; color: white; border-color: #3f51b5; font-weight: bold;
-        }
-        input[type="radio"] { display: none; }
-
-        .format-label { background-color: var(--format-bg); border-color: var(--format-border); }
-        .format-label:hover { background-color: var(--format-hover); }
-        input[type="radio"]:checked + .format-label { background-color: #00897b; border-color: #00897b; }
-
-        .input-group { display: inline-flex; align-items: center; margin-right: 15px; margin-bottom: 10px; }
-        input[type="number"] { 
-            width: 80px; padding: 8px; border: 1px solid var(--input-border); 
-            border-radius: 4px; margin-left: 8px; background-color: var(--input-bg); color: var(--text-color);
-        }
-        input[type="number"]:disabled { background-color: var(--input-disabled); color: var(--input-disabled-text); }
-        
-        .lock-label {
-            cursor: pointer; display: inline-flex; align-items: center;
-            font-size: 14px; color: var(--lock-text); font-weight: bold;
-            background: var(--lock-bg); padding: 8px 12px; border-radius: 6px;
-            border: 1px solid var(--lock-border); transition: all 0.2s; user-select: none;
-        }
-        .lock-label:hover { background: var(--lock-hover); }
-        .lock-label.disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); }
-        .lock-label input { margin-right: 8px; cursor: pointer; }
-
-        .btn-group { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-        button {
-            padding: 12px 24px; border: none; border-radius: 6px; font-size: 16px;
-            font-weight: bold; cursor: pointer; transition: transform 0.1s, background 0.3s;
-        }
-        button:active { transform: scale(0.98); }
-        .btn-primary { background-color: #3f51b5; color: white; }
-        .btn-primary:hover { background-color: #303f9f; }
-        .btn-secondary { background-color: #ff9800; color: white; }
-        .btn-secondary:hover { background-color: #f57c00; }
-        
-        .section-title { font-weight: bold; font-size: 18px; margin-bottom: 15px; color: var(--text-color); transition: color 0.3s; }
-        .divider { height: 1px; background-color: var(--divider); margin: 20px 0; transition: background 0.3s; }
-        .help-text { font-size: 13px; color: var(--desc-color); margin-top: 15px; line-height: 1.5; transition: color 0.3s; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이미지 작업실 · 크롭과 분할</title>
+<style>
+:root {
+  color-scheme:dark;
+  --bg:#111317; --panel:#1c1f25; --soft:#282c34; --border:#353a43; --text:#f2f4f8;
+  --muted:#adb4c2; --accent:#80e4c6; --ink:#102821; --tint:#243e3b; --stage:#15171d;
+  --line:#ffffff08; --danger:#ff9e98;
+}
+:root.light {
+  color-scheme:light;
+  --bg:#f2f4f8; --panel:#fff; --soft:#edf1f4; --border:#d9dfe6; --text:#202531;
+  --muted:#5a6776; --accent:#08745c; --ink:white; --tint:#dcf4ec; --stage:#e9edf1;
+  --line:#00000008; --danger:#b82828;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:1680px;padding:0 clamp(12px,3vw,48px) 32px;background:var(--bg);color:var(--text);
+  font:14px/1.55 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;letter-spacing:-.025em}
+button,input,select{font:inherit;color:inherit;accent-color:var(--accent);min-width:0}
+button,select,input[type=number]{border:1px solid var(--border);background:var(--soft);padding:9px 12px;border-radius:9px;min-height:41px}
+button,select,input[type=range],input[type=checkbox]{cursor:pointer}
+button{font-weight:600;line-height:1.4;touch-action:manipulation}
+button:hover:not(:disabled),select:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=number],select{width:100%}
+input[type=range]{width:100%;margin:0;height:28px}
+input[type=checkbox]{width:17px;height:17px;margin:0}
+input:disabled{opacity:.65}
+.primary{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:750}
+.primary:hover{filter:brightness(1.07)}
+.wide{width:100%;min-height:46px}
+.quiet{background:transparent;border-color:transparent;color:var(--muted)}
+button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.row,header,nav,.bar,.foot,.check,.pair{display:flex;align-items:center;gap:9px}
+header{min-height:82px;gap:14px}
+h1{margin:0;font-size:21px;letter-spacing:-.055em}
+.mark{width:31px;height:31px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-8deg)}
+.mark i{background:var(--accent);border-radius:4px}
+.mark i:last-child{background:transparent;border:2px solid var(--accent);transform:translate(2px,2px)}
+.space{flex:1;min-width:0}
+#fileName,.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fileName{text-align:right;color:var(--muted)}
+nav{border-bottom:1px solid var(--border);margin-bottom:20px;gap:clamp(8px,2vw,34px)}
+nav button{background:none;border:none;border-radius:0;border-bottom:3px solid transparent;padding:12px 4px;color:var(--muted);font-size:15px}
+nav button[aria-current=page]{color:var(--accent);border-bottom-color:currentColor}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start}
+.workspace,aside{background:var(--panel);border:1px solid var(--border);border-radius:16px;min-width:0;overflow:hidden}
+.workspace{position:sticky;top:12px}
+.bar,.foot{padding:10px 15px;min-height:54px;flex-wrap:wrap}
+.bar button,.small{min-height:35px;padding:6px 11px;font-size:13px}
+.bar{border-bottom:1px solid var(--border)}
+.foot{border-top:1px solid var(--border);font-size:13px;color:var(--muted);justify-content:space-between}
+#zoomText{font:13px system-ui;text-align:center;min-width:46px}
+#stage{height:clamp(340px,calc(100dvh - 300px),980px);position:relative;isolation:isolate;
+  background-color:var(--stage);background-image:linear-gradient(45deg,var(--line) 25%,transparent 25%,transparent 75%,var(--line) 75%),
+  linear-gradient(45deg,var(--line) 25%,transparent 25%,transparent 75%,var(--line) 75%);background-size:24px 24px;background-position:0 0,12px 12px}
+#stage.drag{outline:2px dashed var(--accent);outline-offset:-6px}
+#view{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#cursor{position:absolute;pointer-events:none;border-radius:50%;border:1px solid white;box-shadow:0 0 0 1px #15171d;transform:translate(-50%,-50%)}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;background:radial-gradient(ellipse at center,var(--stage) 5%,transparent 88%)}
+#empty h2{margin:20px 0 4px;font-size:21px}
+#empty p{margin:0 0 20px}
+#empty button{min-width:148px}
+#art{width:172px;max-height:32%;object-fit:contain}
+section{padding:19px;display:grid;gap:13px}
+section+section{border-top:1px solid var(--border)}
+h2,h3,p{margin:0}
+h2{font-size:17px}
+h3{font-size:14px}
+p,.muted,small{font-size:13px;color:var(--muted);line-height:1.65}
+label:not(.check){display:grid;gap:6px;font-size:13px}
+.pair>*{flex:1;min-width:0}
+.check{font-size:13px}
+output{color:var(--accent);font-variant-numeric:tabular-nums}
+.group{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.group button{padding:8px 4px}
+#tileList{display:grid;gap:5px;font-size:12px;font-variant-numeric:tabular-nums}
+#tileList div{background:var(--soft);border-radius:6px;padding:6px;text-align:center}
+#slots{display:grid;gap:6px}
+#slots button{padding:0;position:relative;overflow:hidden;min-height:64px;aspect-ratio:1.35;width:100%;background-size:cover;background-position:center}
+#slots span{position:absolute;top:3px;left:3px;background:#111a;color:white;border-radius:4px;padding:1px 5px;font-size:12px}
+#slots button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 22px;max-width:92vw;
+  width:max-content;background:var(--text);color:var(--bg);border-radius:10px;box-shadow:0 6px 40px #0004;z-index:5}
+#busy{position:fixed;inset:0;background:#0c1019aa;z-index:6;display:grid;place-items:center;color:white;font-size:16px}
+#busy div{background:#232830;border-radius:15px;padding:24px 38px;text-align:center}
+progress{display:block;width:100%;margin-top:12px;accent-color:#80e4c6}
+#meta{color:var(--accent);font-variant-numeric:tabular-nums}
+#tip{flex:1;min-width:150px}
+#positions{display:grid;gap:10px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+details[open] summary{margin-bottom:12px}
+#planInfo,#activeFile{overflow-wrap:anywhere}
+#sourceList{display:grid;gap:6px;max-height:180px;overflow:auto}
+#sourceList .row{font-size:13px}
+#sourceList button{padding:3px 9px;min-height:31px}
+#batchInfo{color:var(--accent)}
+#batchError{color:var(--danger);overflow-wrap:anywhere}
+#cancelSplit{margin-top:16px}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr) 310px;gap:12px}section{padding:15px}body{padding-inline:13px}.bar{gap:5px;padding:9px}}
+@media(max-width:800px){
+ main{display:block}.workspace{position:relative;top:0;margin-bottom:14px}#stage{height:clamp(300px,49dvh,620px)}
+ header{min-height:66px;gap:9px;white-space:nowrap}#fileName{font-size:0}nav{gap:0;justify-content:space-between;margin-bottom:12px}
+ nav button{font-size:13px;padding-inline:2px}h1{font-size:18px}.mark{width:25px;height:25px}
+ #slots button{max-height:118px}#slots{justify-items:center}.foot{padding:8px 12px}
+}
+@media(max-width:510px){
+ nav button{font-size:12px;flex:auto;padding:8px 2px}header button{padding:6px 8px;font-size:12px}
+ header{gap:6px}h1{font-size:16px}nav button:first-child{font-size:0}nav button:first-child:after{content:"크롭";font-size:12px}
+ #tileList div{padding:5px 2px;font-size:11px}
+ #stage{height:42dvh;min-height:280px}#empty h2{font-size:17px;margin-top:10px}.bar button{padding:6px 8px}
+ #empty p{margin-bottom:12px}#tip{flex-basis:100%}
+}
+</style>
 </head>
-<body class="dark-mode">
-
-    <div class="header-container">
-        <h1>이미지 크롭 & 분할 에디터</h1>
-        <button id="theme-toggle">☀️ 라이트 모드 켜기</button>
+<body>
+<div id="app">
+<header>
+  <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <h1>이미지 작업실</h1>
+  <span class="space" id="fileName"></span>
+  <button id="theme" class="quiet">라이트 모드</button>
+  <button class="primary" id="open">＋ 이미지 열기</button>
+</header>
+<nav aria-label="작업 선택">
+  <button data-mode="crop">크롭 &amp; 리사이즈</button>
+  <button data-mode="split">이미지 분할</button>
+  <button data-mode="join">이미지 합치기</button>
+  <button data-mode="patch">부분 리터칭</button>
+  <button data-mode="compare">비교하기</button>
+</nav>
+<main>
+  <div class="workspace">
+    <div class="bar">
+      <strong id="stageTitle" class="space">원본</strong>
+      <button id="pan" aria-pressed="false" title="확대한 화면을 드래그해 이동">이동</button>
+      <button id="minus" aria-label="축소">−</button><span id="zoomText">100%</span><button id="plus" aria-label="확대">＋</button>
+      <button id="fit">화면 맞춤</button>
     </div>
-
-    <div class="panel">
-        <div class="section-title">1. 이미지 불러오기</div>
-        <input type="file" id="upload" accept="image/*" style="color: var(--text-color);">
+    <div id="stage">
+      <canvas id="view" aria-label="이미지 작업 영역"></canvas>
+      <div id="cursor" hidden></div>
+      <div id="empty">
+        <canvas id="art" width="420" height="330" aria-hidden="true"></canvas>
+        <h2 id="emptyTitle">작업할 이미지를 열어 주세요</h2>
+        <p id="emptyText">여러 장을 선택하거나 끌어 놓으면 한 번에 분할할 수 있어요.</p>
+        <button id="choose" class="primary">이미지 선택</button>
+      </div>
     </div>
-
-    <div class="img-container" id="img-container" style="display:none;">
-        <img id="image" src="">
-    </div>
-
-    <div class="panel" id="edit-controls" style="display:none;">
-        <div class="section-title">2. 해상도 선택 (즐겨찾기)</div>
-        
-        <div class="radio-group">
-            <label>
-                <input type="radio" name="preset" value="custom" checked>
-                <span class="radio-label">✍️ 직접 입력 (자유 비율)</span>
-            </label>
-            <label>
-                <input type="radio" name="preset" value="3072x3072" data-ratio="1">
-                <span class="radio-label">1️⃣ 3072 x 3072</span>
-            </label>
-            <label>
-                <input type="radio" name="preset" value="1400x2100" data-ratio="0.6666666667">
-                <span class="radio-label">2️⃣ 1400 x 2100</span>
-            </label>
-            <label>
-                <input type="radio" name="preset" value="3840x3840" data-ratio="1">
-                <span class="radio-label">3️⃣ 3840 x 3840</span>
-            </label>
-            <label>
-                <input type="radio" name="preset" value="2304x3840" data-ratio="0.6">
-                <span class="radio-label">4️⃣ 2304 x 3840</span>
-            </label>
+    <div class="foot"><span id="tip">이미지는 이 기기에서만 처리됩니다.</span><span id="meta"></span></div>
+  </div>
+  <aside>
+    <section data-show="split">
+      <div class="row"><h2 class="space" id="sourceCount">원본 이미지</h2><button id="addSources" class="small">＋ 여러 장 추가</button></div>
+      <div id="batchOptions" hidden>
+        <details><summary id="batchInfo"></summary><div id="sourceList"></div></details>
+        <p style="margin-top:8px">첫 이미지의 선택 영역과 분할선 위치를 같은 비율로 적용합니다. ZIP에 원본별 폴더가 생깁니다.</p>
+        <p id="batchError" role="alert"></p>
+      </div>
+    </section>
+    <section data-show="crop split patch" id="selection">
+      <div class="row"><h2 class="space">선택 영역</h2><button id="all" class="small">전체 선택</button></div>
+      <p id="selectionText">불러온 이미지 전체가 처음에 선택됩니다.</p>
+      <div data-show="crop patch" class="pair">
+        <button id="draw" aria-pressed="false">새 영역 그리기</button>
+        <button id="center">가운데 정렬</button>
+      </div>
+      <details id="coordDetails">
+        <summary>선택 좌표 편집</summary>
+        <div id="positions">
+          <div class="pair"><label>X (px)<input type="number" id="cx" min="0"></label><label>Y (px)<input type="number" id="cy" min="0"></label></div>
+          <div class="pair"><label>너비 (px)<input type="number" id="cw" min="1"></label><label>높이 (px)<input type="number" id="ch" min="1"></label></div>
         </div>
-
-        <div style="display: flex; align-items: center; flex-wrap: wrap;">
-            <div class="input-group">
-                <label for="width">가로:</label>
-                <input type="number" id="width" min="1"> px
-            </div>
-            <div class="input-group">
-                <label for="height">세로:</label>
-                <input type="number" id="height" min="1"> px
-            </div>
-            <div class="input-group" style="margin-bottom: 10px;">
-                <label class="lock-label" id="lock-wrapper">
-                    <input type="checkbox" id="lock-custom"> 🔒 입력한 숫자 및 비율 고정
-                </label>
-            </div>
+      </details>
+    </section>
+    <section data-show="split">
+      <div class="row"><h2 class="space">분할 설정</h2><label class="check"><input type="checkbox" id="guides" checked>가이드</label></div>
+      <div class="group" id="grid"><button data-grid="2">2 × 2</button><button data-grid="3">3 × 3</button><button data-grid="4">4 × 4</button></div>
+      <div class="row"><h3 class="space">겹침 비율</h3><label class="check"><input type="checkbox" id="linked" checked>가로·세로 연결</label></div>
+      <label><span class="row"><span class="space">가로</span><output id="oxText"></output></span><input id="ox" type="range" min="0" max="50" value="10"></label>
+      <label><span class="row"><span class="space">세로</span><output id="oyText"></output></span><input id="oy" type="range" min="0" max="50" value="10"></label>
+      <p id="overInfo"></p>
+      <button id="even">분할선 균등 배치</button>
+      <details open><summary>조각별 추출 크기 (px)</summary><div id="tileList"></div></details>
+    </section>
+    <section data-show="crop split patch" id="sizePanel">
+      <h2 id="sizeTitle">저장 해상도</h2>
+      <label data-show="split"><select id="sizeMode" aria-label="분할 크기"><option value="scale">지정 크기로 확대 / 축소</option><option value="raw">추출 크기 그대로</option></select></label>
+      <label id="perImageLabel" class="check" hidden><input type="checkbox" id="perImage" checked>각 원본의 해상도로 조각 저장</label>
+      <div id="resizeFields">
+        <select id="preset" aria-label="해상도 즐겨찾기">
+          <option value="">직접 입력</option><option value="3072x3072">3072 × 3072</option>
+          <option value="1400x2100">1400 × 2100</option><option value="3840x3840">3840 × 3840</option>
+          <option value="2304x3840">2304 × 3840</option><option value="1536x1536">1536 × 1536</option>
+          <option id="savedSize" hidden value="saved">최근 크기</option>
+        </select>
+        <div class="pair" style="margin:12px 0">
+          <label>가로 (px)<input id="width" type="number" min="1"></label>
+          <label>세로 (px)<input id="height" type="number" min="1"></label>
         </div>
-        <p class="help-text" style="margin-top: 5px;">* 직접 입력 모드에서 원하시는 해상도를 입력한 후 <b>'고정'</b>을 체크하면, 박스를 움직여도 숫자가 바뀌지 않습니다.</p>
+        <label class="check" data-show="crop"><input type="checkbox" id="lock">입력 크기와 선택 비율 고정</label>
+        <p data-show="split patch">비율이 다른 이미지는 가운데에 맞추고 여백을 더합니다. 복원할 때 여백을 자동으로 제거합니다.</p>
+      </div>
+    </section>
+    <section data-show="join">
+      <div class="row"><h2 class="space">분할 배치</h2><button class="small importPlan">좌표 열기</button></div>
+      <p id="planInfo"></p>
+      <button id="useGrid">현재 분할 설정으로 새 배치</button>
+      <div class="row"><h3 class="space" id="slotCount">조각</h3><button class="small" id="batch">여러 장 추가</button></div>
+      <div id="slots"></div>
+      <p id="activeFile"></p>
+      <div class="pair"><button id="replace">선택 칸 열기</button><button id="removeSlot">비우기</button></div>
+      <label>다른 칸과 위치 교환<select id="swap"></select></label>
+      <p>번호가 있는 분할 파일은 해당 칸에, 나머지는 파일명 순으로 빈칸에 배치합니다.</p>
+    </section>
+    <section data-show="patch">
+      <h2>영역 추출과 복원</h2>
+      <div class="pair"><button id="extract">영역 저장</button><button class="importPlan">좌표 열기</button></div>
+      <button id="patchOpen">리터칭 결과 불러오기</button>
+      <p id="patchInfo"></p>
+      <div class="pair"><button id="patchToggle">원본 보기</button><button id="patchClear">다시 선택</button></div>
+    </section>
+    <section data-show="join patch" id="blend">
+      <h2>경계와 위치 조정</h2>
+      <label><span class="row"><span class="space">페더링</span><output id="featherText"></output></span><input id="feather" type="range" min="0" max="100" value="80"></label>
+      <p id="featherHelp"></p>
+      <div class="pair">
+        <label>가로 이동 (px)<input id="dx" type="number" value="0"></label>
+        <label>세로 이동 (px)<input id="dy" type="number" value="0"></label>
+      </div>
+      <div class="group"><button id="shift" aria-pressed="false">위치 이동</button><button id="erase" aria-pressed="false">마스크 지우기</button><button id="restore" aria-pressed="false">마스크 복구</button></div>
+      <label><span class="row"><span class="space">브러시 지름</span><output id="brushText"></output></span><input id="brush" type="range" min="2" max="400" value="64"></label>
+      <div class="pair"><button id="undo">한 획 취소</button><button id="resetLayer">조정 초기화</button></div>
+    </section>
+    <section data-show="compare">
+      <h2>전후 비교</h2>
+      <button id="after">비교 이미지 열기</button>
+      <select id="compareSource" aria-label="비교 대상"><option value="file">불러온 이미지</option><option value="join">합친 이미지</option><option value="patch">부분 리터칭 결과</option></select>
+      <label><span class="row"><span class="space">비교선 위치</span><output id="wipeText"></output></span><input id="wipe" type="range" min="0" max="100" value="50"></label>
+      <p id="compareInfo"></p>
+    </section>
+    <section data-show="join">
+      <label>합친 이미지 해상도<select id="joinScale"><option value="1">선택 영역 크기 (1배)</option><option value="2">2배</option><option value="3">3배</option><option value="4">4배</option><option value="auto">조각 상세도에 맞춤</option></select></label>
+      <p id="joinSize"></p>
+      <label class="check"><input type="checkbox" id="softLayers">레이어 PNG에도 페더링 적용</label>
+      <button id="layers">레이어별 PNG 저장 (ZIP)</button>
+    </section>
+    <section data-show="crop split join patch">
+      <h2>내보내기</h2>
+      <div class="group"><button data-format="png">PNG</button><button data-format="jpeg">JPEG</button><button data-format="webp">WebP</button></div>
+      <label id="qualityLabel"><span class="row"><span class="space">저장 품질</span><output id="qualityText"></output></span><input id="quality" type="range" min="1" max="100" value="95"></label>
+      <button data-show="crop" id="single" class="primary wide">선택 영역 저장</button>
+      <div class="pair" data-show="split"><button id="splitZip" class="primary">분할 ZIP 저장</button><button id="separate">개별 저장</button></div>
+      <button data-show="join" id="merge" class="primary wide">합친 이미지 저장</button>
+      <button data-show="patch" id="patchSave" class="primary wide">복원한 이미지 저장</button>
+      <button data-show="split patch join" id="planSave">좌표 파일 저장 (JSON)</button>
+      <p data-show="split">ZIP에 좌표 파일이 포함됩니다. 다음 작업 때 원본과 좌표 파일을 열어 배치를 복원하세요.</p>
+      <p data-show="patch">나중에 복원하려면 추출한 이미지와 함께 좌표 파일을 따로 저장하세요.</p>
+      <p data-show="join">빈칸은 원본으로 채웁니다. 레이어 ZIP에는 현재 배치한 조각을 각각 투명 배경에 저장합니다.</p>
+    </section>
+  </aside>
+</main>
+</div>
+<div id="msg" role="status" hidden></div>
+<div id="busy" hidden><div><span id="progressText"></span><progress id="progress"></progress><button id="cancelSplit" hidden>분할 취소</button></div></div>
+<input type="file" id="picker" hidden>
+<script>
+'use strict';
 
-        <div class="divider"></div>
+const $ = id => document.getElementById(id);
+const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
+const clamp = (n,low,high) => Math.max(low,Math.min(n,high));
+const size = r => `${r.w} × ${r.h}`;
+const bounds = (w,h) => ({x:0,y:0,w,h});
+const full = img => bounds(img.naturalWidth || img.width,img.naturalHeight || img.height);
+const nextFrame = () => new Promise(resolve => setTimeout(resolve,0));
+function requireValue(ok,message) { if (!ok) throw Error(message); }
+let messageTimer;
+function notice(message) {
+  $('msg').textContent=message;
+  $('msg').hidden=false;
+  clearTimeout(messageTimer);
+  messageTimer=setTimeout(()=>$('msg').hidden=true,4200);
+}
+function progress(message,step=0,total=1) {
+  $('progressText').textContent=message;
+  $('progress').max=total;
+  $('progress').value=step;
+}
+let busy=false;
+async function run(action) {
+  if (busy) return;
+  busy=true;
+  $('app').inert=true;
+  $('busy').hidden=false;
+  progress('처리 중…');
+  try { await nextFrame(); await action(); }
+  catch (error) { notice(error.message); console.error(error); }
+  finally { busy=false; $('app').inert=false; $('busy').hidden=true; $('cancelSplit').hidden=true; }
+}
+function pick(callback, multiple=false, accept='image/*') {
+  const input=$('picker');
+  input.accept=accept;
+  input.multiple=multiple;
+  input.value='';
+  input.onchange=()=>{
+    const files=Array.from(input.files);
+    if(files.length) run(()=>callback(files));
+  };
+  input.click();
+}
+async function decode(file) {
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    return img;
+  } catch { throw Error('이미지를 읽지 못했습니다. PNG, JPEG 또는 WebP를 선택하세요.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+function canvas(w,h) {
+  requireValue(w>0 && h>0 && w*h<=134217728 && Math.max(w,h)<=32767,'캔버스가 너무 큽니다. 저장 해상도를 낮춰 주세요.');
+  const c=document.createElement('canvas');
+  c.width=w; c.height=h;
+  const ctx=c.getContext('2d');
+  requireValue(ctx,'캔버스를 만들 수 없습니다. 해상도를 낮춰 주세요.');
+  ctx.imageSmoothingQuality='high';
+  return c;
+}
+function release(c) { if(c instanceof HTMLCanvasElement) c.width=c.height=0; }
+function thumbnail(img,max) {
+  const {w,h}=full(img);
+  const s=Math.min(1,max/Math.max(w,h));
+  const c=canvas(Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+// 시작 화면의 분할 예시
+function illustration() {
+  const ctx=$('art').getContext('2d');
+  const bg=ctx.createLinearGradient(0,30,0,300);
+  bg.addColorStop(0,'#5479c2'); bg.addColorStop(.62,'#c0dfed'); bg.addColorStop(1,'#8bd6bc');
+  ctx.translate(210,165);
+  ctx.rotate(-.095);
+  for(const x of [-1,1]) for(const y of [-1,1]) {
+    ctx.save();
+    ctx.translate(x*7,y*7);
+    ctx.beginPath(); ctx.roundRect(x<0?-170:0,y<0?-127:0,170,127,16); ctx.clip();
+    ctx.translate(-170,-127);
+    ctx.fillStyle=bg; ctx.fillRect(0,0,340,254);
+    ctx.fillStyle='#ffe8af'; ctx.beginPath(); ctx.arc(248,60,31,0,Math.PI*2); ctx.fill();
+    for(const [color,points] of [
+      ['#438a93',[[0,144],[76,46],[203,177],[267,90],[340,159]]],
+      ['#8bdfc0',[[0,205],[115,115],[180,169],[340,116]]],
+      ['#236769',[[0,150],[83,188],[175,150],[262,185],[340,141]]],
+      ['#144450',[[0,201],[111,222],[223,187],[340,208]]]]) {
+      ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(0,254);
+      for(const p of points) ctx.lineTo(...p);
+      ctx.lineTo(340,254); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+illustration();
+let prefs={};
+try { prefs=JSON.parse(localStorage.getItem('tileStudioV1')) || {}; } catch {}
+const stored=['ox','oy','linked','quality','sizeMode','feather','brush','guides'];
+for(const key of stored) {
+  const input=$(key);
+  if(prefs[key]!=null) input[input.type==='checkbox'?'checked':'value']=prefs[key];
+}
+let n=[2,3,4].includes(prefs.n)?prefs.n:2;
+let format=['png','jpeg','webp'].includes(prefs.format)?prefs.format:'png';
+function remember() {
+  for(const key of stored) prefs[key]=$(key).type==='checkbox'?$(key).checked:$(key).value;
+  Object.assign(prefs,{n,format});
+  try { localStorage.setItem('tileStudioV1',JSON.stringify(prefs)); } catch {}
+}
+function theme() {
+  document.documentElement.classList.toggle('light',!!prefs.light);
+  $('theme').textContent=prefs.light?'다크 모드':'라이트 모드';
+}
+theme();
+$('theme').onclick=()=>{ prefs.light=!prefs.light; theme(); remember(); };
+let source=null, base='', mode='crop', crop=null, patch=null, compareImage=null;
+let sourceFiles=[],cancelRequested=false;
+const batchSplit=()=>sourceFiles.length>1;
+const useOriginalSize=()=>batchSplit() && $('perImage').checked && !raw();
+let gridX=[],gridY=[], joinPlan=null, patchPlan=null, slots=[], active=0, patchLayer=null;
+let preview=null, previewRegion=null, showOriginal=false, tool='', drag=null;
+let zoom=1, panX=0, panY=0, transform=null;
+const view=$('view');
+const selection=()=>mode==='patch'?patch:crop;
+const layer=()=>mode==='patch'?patchLayer:slots[active];
+const raw=()=>['split','join'].includes(mode) && $('sizeMode').value==='raw';
+function newLayer() { return {file:null,thumb:null,icon:'',dx:0,dy:0,strokes:[]}; }
+function hasEdits() { return slots.some(s=>s.file) || patchLayer?.file; }
+function equalCuts(count) { return Array.from({length:count+1},(_,i)=>i/count); }
+function resetGrid() { gridX=equalCuts(n); gridY=equalCuts(n); }
+resetGrid();
+function target() { return bounds(Math.round(+$('width').value),Math.round(+$('height').value)); }
+function setSize(r) {
+  $('width').value=r?.w || '';
+  $('height').value=r?.h || '';
+  $('preset').value='';
+}
+function saveSize(r) {
+  if(r.w && r.h) {
+    prefs.last=[r.w,r.h];
+    remember();
+    recent();
+  }
+}
+function recent() {
+  if(!prefs.last) return;
+  $('savedSize').hidden=false;
+  $('savedSize').textContent='최근 사용 · '+prefs.last.join(' × ');
+}
+recent();
+let mainSize=null,patchSize=null;
+function fitRatio(r,ratio) {
+  const w=Math.max(1,Math.round(Math.min(r.w,r.h*ratio)));
+  const h=Math.max(1,Math.round(Math.min(r.h,r.w/ratio)));
+  return {x:r.x+Math.round((r.w-w)/2),y:r.y+Math.round((r.h-h)/2),w,h};
+}
+function locked() { return mode==='crop' && $('lock').checked && target().w>0 && target().h>0; }
+function changeRect(r,resize=true) {
+  if(mode==='patch') {
+    patch=r; patchPlan=null;
+  } else crop=r;
+  if(resize && !locked()) setSize(r);
+  updateSelection();
+  paint();
+}
+function outputOf(rect,out) {
+  const box=fitRatio(out,rect.w/rect.h);
+  return {...rect,output:{w:out.w,h:out.h},content:box};
+}
+// 공유 폭을 양쪽에 나눠 배치하고 홀수 픽셀은 한쪽에만 더한다.
+function axis(length,cuts,percent) {
+  const edges=cuts.map(f=>Math.round(f*length));
+  const widths=edges.slice(1).map((v,i)=>v-edges[i]);
+  requireValue(widths.every(v=>v>0),'선택 영역이 너무 작습니다. 분할 수를 줄이거나 영역을 넓혀 주세요.');
+  const desired=Math.round(2*length/(cuts.length-1)*percent/100);
+  const overlaps=edges.map((v,i)=>i===0 || i===edges.length-1?0:Math.min(desired,widths[i-1],widths[i]));
+  return widths.map((v,i)=>({
+    start:edges[i]-Math.floor(overlaps[i]/2),end:edges[i+1]+Math.ceil(overlaps[i+1]/2),
+    before:overlaps[i],after:overlaps[i+1],edge:edges[i]
+  }));
+}
+function proportionalCrop(img) {
+  const sx=img.width/source.width,sy=img.height/source.height;
+  const x=Math.round(crop.x*sx),y=Math.round(crop.y*sy);
+  return {x,y,w:Math.round((crop.x+crop.w)*sx)-x,h:Math.round((crop.y+crop.h)*sy)-y};
+}
+function createPlan(kind,img=source,name=base) {
+  requireValue(img,'원본을 먼저 열어 주세요.');
+  const area=kind==='patch'?patch:proportionalCrop(img);
+  const out=kind==='split' && useOriginalSize()?full(img):target();
+  const native=kind==='split' && raw();
+  requireValue(native || (out.w>0 && out.h>0),'저장할 가로와 세로 크기를 입력하세요.');
+  const plan={version:1,kind,name,original:full(img),area:{...area},n:kind==='patch'?1:n,tiles:[]};
+  if(kind==='patch') {
+    plan.tiles.push(outputOf(area,out));
+  } else {
+    plan.ox=+$('ox').value; plan.oy=+$('oy').value;
+    const xs=axis(area.w,gridX,plan.ox), ys=axis(area.h,gridY,plan.oy);
+    for(const y of ys) for(const x of xs) {
+      const r={x:area.x+x.start,y:area.y+y.start,w:x.end-x.start,h:y.end-y.start};
+      plan.tiles.push({...outputOf(r,native?bounds(r.w,r.h):out),
+        left:x.before,right:x.after,top:y.before,bottom:y.after});
+    }
+  }
+  return plan;
+}
+function planForTab() {
+  if(mode==='join') return joinPlan;
+  if(mode==='patch') return patchPlan || createPlan('patch');
+  return createPlan('split');
+}
+function installGrid(plan) {
+  slots.forEach(s=>release(s.thumb));
+  joinPlan=plan;
+  slots=plan.tiles.map(newLayer);
+  active=0;
+  tool='';
+  renderSlots();
+}
+function updateSelection() {
+  const r=selection();
+  $('selectionText').textContent=r?`${size(r)} px   ·   X ${r.x}   Y ${r.y}`:'불러온 이미지 전체가 처음에 선택됩니다.';
+  for(const k of ['x','y','w','h']) $('c'+k).value=r?.[k]??'';
+  $('perImageLabel').hidden=mode!=='split'||!batchSplit()||raw();
+  if(mode!=='split') return;
+  const count=sourceFiles.length;
+  $('sourceCount').textContent=count?'원본 '+count+'장':'원본 이미지';
+  $('batchOptions').hidden=!batchSplit();
+  $('batchInfo').textContent=`총 ${count*n*n}개 조각 · 파일 목록 보기`;
+  $('splitZip').textContent=batchSplit()?`${count}장 일괄 분할 · ZIP 저장`:'분할 ZIP 저장';
+  $('separate').hidden=batchSplit();
+  $('planSave').hidden=batchSplit();
+  $('oxText').value=$('ox').value+'%';
+  $('oyText').value=$('oy').value+'%';
+  $('resizeFields').hidden=raw()||useOriginalSize();
+  each('[data-grid]',b=>b.setAttribute('aria-pressed',+b.dataset.grid===n));
+  const list=$('tileList');
+  list.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  list.replaceChildren();
+  $('overInfo').textContent='겹침은 균등한 두 칸을 합친 길이를 기준으로 합니다. 좁은 칸에서는 자동으로 줄어듭니다.';
+  if(!r) return;
+  try {
+    const plan=createPlan('split');
+    for(const t of plan.tiles) {
+      const cell=document.createElement('div');
+      cell.textContent=size(t);
+      list.append(cell);
+    }
+    const widths=key=>[...new Set(plan.tiles.map(t=>t[key]).filter(Boolean))].join(' / ')||'0';
+    $('overInfo').textContent=`실제 겹침은 가로 ${widths('left')} px, 세로 ${widths('top')} px입니다. 분할선을 끌어 위치를 바꾸세요.`;
+  } catch(error) { $('overInfo').textContent=error.message; }
+}
+function renderSlots() {
+  $('slots').replaceChildren();
+  $('swap').replaceChildren(new Option('교환할 칸 선택',''));
+  if(!joinPlan) return;
+  $('slots').style.gridTemplateColumns=`repeat(${joinPlan.n},1fr)`;
+  slots.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.title=s.file?.name || `${i+1}번 추가`;
+    b.setAttribute('aria-label',`${i+1}번 ${b.title}`);
+    if(s.file) b.style.backgroundImage=`url(${s.icon})`;
+    else b.textContent='＋';
+    const label=document.createElement('span');
+    label.textContent=i+1; b.append(label);
+    b.setAttribute('aria-pressed',i===active);
+    b.onclick=()=>{
+      active=i; tool=''; renderSlots(); updateTools(); paint();
+      if(!s.file) chooseTile();
+    };
+    $('slots').append(b);
+    if(i!==active) $('swap').add(new Option(`${i+1}번`,i));
+  });
+  $('activeFile').textContent=`${active+1}번 · ${slots[active].file?.name || '빈칸'}`;
+  $('slotCount').textContent=`조각 ${slots.filter(s=>s.file).length} / ${slots.length}`;
+}
+function updateTools() {
+  const isPatch=mode==='patch', s=layer();
+  $('cursor').hidden=true;
+  view.style.cursor=tool==='pan'||tool==='shift'?'grab':mode==='compare'?'ew-resize':'crosshair';
+  $('blend').hidden=!(mode==='join'||isPatch) || !s?.file;
+  $('selection').hidden=!['crop','split','patch'].includes(mode) || (isPatch && !!patchLayer);
+  $('sizePanel').hidden=$('selection').hidden;
+  $('patchInfo').textContent=patchLayer?'결과를 원래 좌표에 맞췄습니다. 경계를 다듬은 뒤 전체 이미지를 저장하세요.':
+    '원하는 부위를 그려 저장한 후, 같은 구도의 결과물을 여세요.';
+  $('patchSave').disabled=$('patchToggle').disabled=!patchLayer;
+  $('patchClear').disabled=!patchPlan;
+  $('patchToggle').textContent=showOriginal?'결과 보기':'원본 보기';
+  $('featherHelp').textContent=isPatch?'최대 혼합 폭은 선택 영역 짧은 변의 25%입니다.':'겹친 폭 안에서 혼합합니다. 마스크로 가린 곳은 이웃 조각이나 원본이 보입니다.';
+  $('dx').value=s?.dx||0; $('dy').value=s?.dy||0;
+  for(const id of ['pan','draw','shift','erase','restore']) $(id).setAttribute('aria-pressed',tool===id);
+  for(const id of ['feather','brush','quality','wipe']) $(id+'Text').value=$(id).value+(id==='brush'?' px':'%');
+  $('undo').disabled=!s?.strokes.length;
+  $('qualityLabel').hidden=format==='png';
+  each('[data-format]',b=>b.setAttribute('aria-pressed',b.dataset.format===format));
+  $('planInfo').textContent=joinPlan?`${joinPlan.name} · ${size(joinPlan.area)} px · ${joinPlan.n} × ${joinPlan.n} · 겹침 ${joinPlan.ox}% / ${joinPlan.oy}%`:
+    '원본을 열고 분할 설정을 적용하거나 이전에 저장한 좌표 파일을 여세요.';
+  $('joinSize').textContent=joinPlan?size(joinSize())+' px':'';
+  $('compareInfo').textContent='왼쪽은 원본, 오른쪽은 결과입니다. 비교선을 끌어 확인하세요.';
+  $('stageTitle').textContent=({crop:'원본',split:'분할 미리보기',join:'합성 미리보기',patch:'부분 리터칭',compare:'전후 비교'})[mode];
+  $('tip').textContent=!source?'이미지는 이 기기에서만 처리됩니다.':
+    ({crop:'테두리를 끌어 크기를 바꾸고, 안쪽을 끌어 이동하세요.',split:'파란 띠는 공유 영역입니다. 크롭 탭에서 전체 범위를 조정하세요.',
+      join:'번호를 눌러 조각을 선택하세요. 테두리는 저장되지 않습니다.',patch:patchLayer?'마스크를 지우면 원본이 드러납니다.':'이미지 위에 추출할 사각형을 그리세요.',
+      compare:'비교선을 좌우로 끌어 보세요.'})[mode];
+  const hasResult=mode==='compare' && comparisonReady();
+  $('empty').hidden=!!source && (mode!=='compare' || hasResult);
+  $('emptyTitle').textContent=source?'비교할 이미지를 열어 주세요':'작업할 이미지를 열어 주세요';
+  $('emptyText').textContent=source?'파일이나 이 작업실에서 만든 결과를 선택하세요.':'여러 장을 선택하거나 끌어 놓으면 한 번에 분할할 수 있어요.';
+  $('meta').textContent=source?size(displayArea())+' px':'';
+}
+function setMode(next) {
+  if(mode==='patch') patchSize=target();
+  else if(mode==='crop'||mode==='split') mainSize=target();
+  mode=next;
+  if(mode==='patch') setSize(patchSize || patch);
+  if(mode==='crop'||mode==='split') setSize(mainSize || crop);
+  if(mode==='join' && source && !joinPlan) {
+    setSize(mainSize || crop);
+    try { installGrid(createPlan('split')); } catch(error){ notice(error.message); }
+  }
+  tool=mode==='patch' && !patchPlan?'draw':'';
+  showOriginal=false;
+  each('[data-mode]',b=>b.setAttribute('aria-current',b.dataset.mode===mode?'page':'false'));
+  each('[data-show]',el=>el.hidden=!el.dataset.show.split(' ').includes(mode));
+  $('sizeTitle').textContent=mode==='split'?'조각 한 장의 해상도':mode==='patch'?'추출 해상도':'저장 해상도';
+  $('resizeFields').hidden=raw();
+  updateSelection(); updateTools(); fitView(); refreshPreview();
+}
+function sourceName(file) {
+  return file.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_').slice(0,90)||'image';
+}
+function refreshSources() {
+  $('batchError').textContent='';
+  $('sourceList').replaceChildren();
+  sourceFiles.forEach((file,i)=>{
+    const row=document.createElement('div');
+    row.className='row';
+    const name=document.createElement('span');
+    name.className='clip space';
+    name.textContent=`${i+1}. ${file.name}`;
+    name.title=file.name;
+    row.append(name);
+    const action=document.createElement('button');
+    action.textContent=i===0?'이 장만 남기기':'제외';
+    action.onclick=()=>{
+      if(i===0) sourceFiles.length=1;
+      else sourceFiles.splice(i,1);
+      refreshSources();
+    };
+    row.append(action);
+    $('sourceList').append(row);
+  });
+  updateSelection();
+}
+async function openSource(files) {
+  const file=files[0];
+  if(hasEdits() && !confirm('새 원본을 열면 현재 배치한 조각과 리터칭 결과가 초기화됩니다. 계속할까요?')) return;
+  const img=await decode(file);
+  source=img;
+  base=sourceName(file);
+  sourceFiles=files;
+  $('perImage').checked=true;
+  if(batchSplit()) n=2;
+  $('fileName').textContent=file.name;
+  $('lock').checked=false;
+  crop=full(source); patch=full(source);
+  resetGrid();
+  slots.forEach(s=>release(s.thumb));
+  release(patchLayer?.thumb);
+  slots=[]; joinPlan=patchPlan=patchLayer=compareImage=null;
+  $('compareSource').value='file';
+  renderSlots();
+  setSize(crop);
+  mainSize=patchSize=full(source);
+  setMode(batchSplit()?'split':mode);
+  refreshSources();
+}
 
-        <div class="section-title">3. 저장 포맷 및 다운로드</div>
-        
-        <div class="radio-group">
-            <span style="font-weight: 600; margin-right: 5px; font-size: 14px;">파일 형식:</span>
-            <label>
-                <input type="radio" name="format" value="png" checked>
-                <span class="radio-label format-label">PNG (고화질/투명도)</span>
-            </label>
-            <label>
-                <input type="radio" name="format" value="jpeg">
-                <span class="radio-label format-label">JPEG (사진/용량최적화)</span>
-            </label>
-            <label>
-                <input type="radio" name="format" value="webp">
-                <span class="radio-label format-label">WEBP (웹용 초고효율)</span>
-            </label>
-        </div>
+function comparisonReady() {
+  const type=$('compareSource').value;
+  if(type==='file') return !!compareImage;
+  return type==='join'?slots.some(s=>s.file):!!patchLayer;
+}
+function viewingJoin() { return mode==='join' || (mode==='compare' && $('compareSource').value==='join'); }
+function displayArea() { return viewingJoin() && joinPlan?joinPlan.area:full(source); }
+function fitView() {
+  zoom=1; panX=panY=0; paint();
+  if(mode==='compare') schedulePreview();
+}
+function zoomAt(factor,x=view.clientWidth/2,y=view.clientHeight/2) {
+  const next=clamp(zoom*factor,1,24);
+  panX=(panX+view.clientWidth/2-x)*next/zoom+x-view.clientWidth/2;
+  panY=(panY+view.clientHeight/2-y)*next/zoom+y-view.clientHeight/2;
+  zoom=next;
+  paint();
+  if(mode==='compare') schedulePreview();
+}
+function badge(ctx,str,x,y) {
+  ctx.font='600 13px system-ui';
+  const width=ctx.measureText(str).width+18;
+  ctx.fillStyle='#101724db';
+  ctx.beginPath(); ctx.roundRect(x-width/2,y-13,width,26,6); ctx.fill();
+  ctx.fillStyle='white'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(str,x,y);
+}
+function paint() {
+  if(!source || !view.clientWidth) return;
+  const w=view.clientWidth,h=view.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);
+  if(view.width!==Math.round(w*ratio)||view.height!==Math.round(h*ratio)) {
+    view.width=Math.round(w*ratio); view.height=Math.round(h*ratio);
+  }
+  const ctx=view.getContext('2d');
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,w,h);
+  const area=displayArea();
+  const scale=Math.min((w-34)/area.w,(h-34)/area.h)*zoom;
+  const dw=area.w*scale,dh=area.h*scale;
+  panX=clamp(panX,-Math.max(0,(dw-w)/2+17),Math.max(0,(dw-w)/2+17));
+  panY=clamp(panY,-Math.max(0,(dh-h)/2+17),Math.max(0,(dh-h)/2+17));
+  const left=(w-dw)/2+panX,top=(h-dh)/2+panY;
+  const X=x=>left+(x-area.x)*scale, Y=y=>top+(y-area.y)*scale;
+  transform={left,top,scale,area};
+  $('zoomText').textContent=Math.round(scale*100)+'%';
+  const show=preview && !showOriginal && (mode==='join'||mode==='patch');
+  if(show) ctx.drawImage(preview,left,top,dw,dh);
+  else ctx.drawImage(source,area.x,area.y,area.w,area.h,left,top,dw,dh);
+  if(mode==='compare') {
+    const result=$('compareSource').value==='file'?compareImage:preview;
+    if(!result) return;
+    const x=left+dw*$('wipe').value/100;
+    ctx.save(); ctx.beginPath(); ctx.rect(x,top,left+dw-x,dh); ctx.clip();
+    ctx.clearRect(left,top,dw,dh);
+    if(previewRegion && result===preview) {
+      const r=previewRegion;
+      ctx.drawImage(result,X(r.x),Y(r.y),r.w*scale,r.h*scale);
+    } else ctx.drawImage(result,left,top,dw,dh);
+    ctx.restore();
+    ctx.fillStyle='white'; ctx.fillRect(x-1.5,top,3,dh);
+    badge(ctx,'↔',x,h/2);
+    badge(ctx,'원본',48,31); badge(ctx,'결과',w-48,31);
+    return;
+  }
+  if(mode==='join'|| (mode==='patch' && patchLayer)) {
+    const s=layer(), t=mode==='join'?joinPlan?.tiles[active]:patch;
+    if(s && t && !showOriginal && (mode==='join'||tool==='shift')) {
+      ctx.strokeStyle='#77f5d9'; ctx.lineWidth=1.4; ctx.setLineDash([5,4]);
+      ctx.strokeRect(X(t.x+s.dx),Y(t.y+s.dy),t.w*scale,t.h*scale); ctx.setLineDash([]);
+    }
+    return;
+  }
+  const r=selection(), x=X(r.x),y=Y(r.y),rw=r.w*scale,rh=r.h*scale;
+  ctx.fillStyle='#090f1a99'; ctx.beginPath(); ctx.rect(left,top,dw,dh); ctx.rect(x,y,rw,rh); ctx.fill('evenodd');
+  if(mode==='split' && !$('guides').checked) return;
+  ctx.lineWidth=1.6; ctx.strokeStyle='#81f5da'; ctx.strokeRect(x,y,rw,rh);
+  if(mode!=='split') {
+    ctx.fillStyle='#81f5da';
+    for(const a of [0,.5,1]) for(const b of [0,.5,1]) {
+      if(a!==.5||b!==.5) ctx.fillRect(x+rw*a-4,y+rh*b-4,8,8);
+    }
+    return;
+  }
+  let xs,ys;
+  try { xs=axis(r.w,gridX,+$('ox').value); ys=axis(r.h,gridY,+$('oy').value); } catch { return; }
+  ctx.fillStyle='rgba(34,116,255,.45)';
+  for(const a of xs.slice(1)) ctx.fillRect(x+a.start*scale,y,a.before*scale,rh);
+  for(const a of ys.slice(1)) ctx.fillRect(x,y+a.start*scale,rw,a.before*scale);
+  ctx.fillStyle='#e7f4ff';
+  for(const a of xs.slice(1)) ctx.fillRect(x+a.edge*scale-1,y,2,rh);
+  for(const a of ys.slice(1)) ctx.fillRect(x,y+a.edge*scale-1,rw,2);
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++) {
+    badge(ctx,String(j*n+i+1),x+rw*(gridX[i]+gridX[i+1])/2,y+rh*(gridY[j]+gridY[j+1])/2);
+  }
+}
+function point(e) {
+  const box=view.getBoundingClientRect(),{left,top,scale,area}=transform;
+  return {x:Math.round((e.clientX-box.left-left)/scale+area.x),y:Math.round((e.clientY-box.top-top)/scale+area.y)};
+}
+function startStroke(p) {
+  const s=layer(),r=mode==='patch'?patch:joinPlan.tiles[active];
+  const stroke={restore:tool==='restore',width:+$('brush').value,points:[]};
+  s.strokes.push(stroke);
+  drag.stroke=stroke;
+  drag.origin={x:r.x+s.dx,y:r.y+s.dy};
+  extendStroke(p);
+}
+function extendStroke(p) {
+  drag.stroke.points.push([p.x-drag.origin.x,p.y-drag.origin.y]);
+  $('undo').disabled=false;
+  schedulePreview();
+}
+function nearest(arr,value,tolerance) {
+  let best=-1;
+  for(let i=1;i<arr.length-1;i++) {
+    const dist=Math.abs(arr[i]-value);
+    if(dist<=tolerance) { best=i; tolerance=dist; }
+  }
+  return best;
+}
+view.onpointerdown=e=>{
+  if(!source||!transform||drag) return;
+  view.setPointerCapture(e.pointerId);
+  const p=point(e),r=selection(),s=layer();
+  const tol=(e.pointerType==='touch'?21:11)/transform.scale;
+  drag={id:e.pointerId,p,px:e.clientX,py:e.clientY,panX,panY,r:{...r},kind:tool};
+  if(tool==='pan'||e.button===1) { drag.kind='pan'; return; }
+  if(mode==='compare') { drag.kind='wipe'; movePointer(e); return; }
+  if(mode==='split') {
+    if(!$('guides').checked) return;
+    drag.i=nearest(gridX,(p.x-r.x)/r.w,tol/r.w);
+    drag.j=nearest(gridY,(p.y-r.y)/r.h,tol/r.h);
+    drag.kind='grid'; return;
+  }
+  if(mode==='join'||(mode==='patch'&&patchLayer)) {
+    if(!s?.file||showOriginal) return;
+    if(tool==='shift') { drag.dx=s.dx; drag.dy=s.dy; }
+    if(tool==='erase'||tool==='restore') startStroke(p);
+    return;
+  }
+  const edge=(v,start,length)=>Math.abs(v-start)<=tol?-1:Math.abs(v-start-length)<=tol?1:0;
+  drag.ex=edge(p.x,r.x,r.w); drag.ey=edge(p.y,r.y,r.h);
+  if(tool==='draw'||p.x<r.x-tol||p.x>r.x+r.w+tol||p.y<r.y-tol||p.y>r.y+r.h+tol) drag.kind='draw';
+  else drag.kind=drag.ex||drag.ey?'resize':'move';
+};
+function movePointer(e) {
+  if(!drag || e.pointerId!==drag.id) return;
+  const p=point(e),d=drag,r=d.r,dx=p.x-d.p.x,dy=p.y-d.p.y;
+  const {w,h}=full(source);
+  if(d.kind==='pan') {
+    panX=d.panX+e.clientX-d.px; panY=d.panY+e.clientY-d.py; paint();
+    if(mode==='compare') schedulePreview();
+  } else if(d.kind==='wipe') {
+    const area=displayArea();
+    $('wipe').value=100*(p.x-area.x)/area.w;
+    $('wipeText').value=$('wipe').value+'%'; paint();
+  } else if(d.kind==='grid') {
+    const shiftCut=(cuts,i,v,length)=>{
+      if(i<1) return;
+      const gap=Math.max(1/length,.025);
+      cuts[i]=clamp(v,cuts[i-1]+gap,cuts[i+1]-gap);
+    };
+    shiftCut(gridX,d.i,(p.x-r.x)/r.w,r.w);
+    shiftCut(gridY,d.j,(p.y-r.y)/r.h,r.h);
+    updateSelection(); paint();
+  } else if(d.kind==='shift' && d.dx!=null) {
+    adjust(d.dx+dx,d.dy+dy);
+  } else if(d.stroke) extendStroke(p);
+  else if(d.kind==='move') {
+    changeRect({...r,x:clamp(r.x+dx,0,w-r.w),y:clamp(r.y+dy,0,h-r.h)},false);
+  } else if(d.kind==='draw'||d.kind==='resize') {
+    const drawing=d.kind==='draw';
+    const ax=drawing?clamp(d.p.x,0,w):r.x+(d.ex<0?r.w:0);
+    const ay=drawing?clamp(d.p.y,0,h):r.y+(d.ey<0?r.h:0);
+    const bx=drawing||d.ex?clamp(p.x,0,w):r.x+r.w;
+    const by=drawing||d.ey?clamp(p.y,0,h):r.y+r.h;
+    let width=Math.abs(bx-ax),height=Math.abs(by-ay);
+    if(!width||!height) return;
+    if(locked()) {
+      const ratio=target().w/target().h;
+      if(!drawing && !d.ey) height=Math.min(h-ay,Math.round(width/ratio));
+      if(!drawing && !d.ex) width=Math.min(w-ax,Math.round(height*ratio));
+      const fit=fitRatio(bounds(width,height),ratio);
+      width=fit.w; height=fit.h;
+    }
+    changeRect({x:bx<ax?ax-width:ax,y:by<ay?ay-height:ay,w:width,h:height});
+  }
+}
+view.onpointermove=e=>{
+  if(transform && (tool==='erase'||tool==='restore') && !showOriginal) {
+    const diameter=transform.scale*Number($('brush').value);
+    const cursor=$('cursor');
+    cursor.hidden=false;
+    cursor.style.width=cursor.style.height=diameter+'px';
+    cursor.style.left=e.offsetX+'px';
+    cursor.style.top=e.offsetY+'px';
+  }
+  movePointer(e);
+};
+view.onpointerleave=()=>$('cursor').hidden=true;
+view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{
+  if(drag?.id!==e.pointerId) return;
+  if(drag.kind==='draw') tool='';
+  if(drag.kind==='pan' && mode==='compare') schedulePreview();
+  drag=null; updateTools();
+};
+view.addEventListener('wheel',e=>{
+  if(!source) return;
+  e.preventDefault();
+  zoomAt(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY);
+},{passive:false});
+new ResizeObserver(()=>{
+  paint();
+  if(mode==='compare') schedulePreview();
+}).observe(view);
+$('fit').onclick=fitView;
+$('minus').onclick=()=>zoomAt(.8);
+$('plus').onclick=()=>zoomAt(1.25);
+for(const id of ['pan','draw','shift','erase','restore']) $(id).onclick=()=>{
+  tool=tool===id?'':id; showOriginal=false; updateTools(); paint();
+};
+$('all').onclick=()=>{
+  if(!source) return;
+  $('lock').checked=false;
+  changeRect(full(source)); fitView();
+};
+$('center').onclick=()=>{
+  if(!source) return;
+  const r=selection();
+  changeRect({...r,x:Math.floor((source.width-r.w)/2),y:Math.floor((source.height-r.h)/2)},false);
+};
+for(const id of ['cx','cy','cw','ch']) $(id).onchange=()=>{
+  if(!source || (mode==='patch'&&patchLayer)) return;
+  const read=k=>Math.round(+$('c'+k).value);
+  const x=clamp(read('x'),0,source.width-1), y=clamp(read('y'),0,source.height-1);
+  const rect={x,y,w:clamp(read('w'),1,source.width-x),h:clamp(read('h'),1,source.height-y)};
+  changeRect(locked()?fitRatio(rect,target().w/target().h):rect);
+};
+function applyLock() {
+  if(!source) return;
+  if(locked()) changeRect(fitRatio(full(source),target().w/target().h),false);
+  else if(mode==='crop' && !$('lock').checked) setSize(crop);
+}
+$('lock').onchange=applyLock;
+$('preset').onchange=()=>{
+  const value=$('preset').value;
+  if(!value) { $('lock').checked=false; return; }
+  const [w,h]=value==='saved'?prefs.last:value.split('x').map(Number);
+  $('width').value=w; $('height').value=h;
+  if(mode==='crop') { $('lock').checked=true; applyLock(); }
+  if(mode==='patch') patchPlan=null;
+  updateSelection();
+};
+for(const id of ['width','height']) $(id).onchange=()=>{
+  $('preset').value='';
+  if(locked()) applyLock();
+  if(mode==='patch') patchPlan=null;
+  updateSelection();
+};
+each('[data-mode]',button=>button.onclick=()=>setMode(button.dataset.mode));
+each('[data-grid]',button=>button.onclick=()=>{
+  n=+button.dataset.grid; resetGrid(); remember(); updateSelection(); paint();
+});
+each('[data-format]',button=>button.onclick=()=>{format=button.dataset.format; remember(); updateTools();});
+$('even').onclick=()=>{resetGrid(); updateSelection(); paint();};
+for(const id of stored) $(id).oninput=()=>{
+  if($('linked').checked && ['linked','ox','oy'].includes(id)) {
+    if(id==='oy') $('ox').value=$('oy').value;
+    else $('oy').value=$('ox').value;
+  }
+  remember(); updateSelection(); updateTools();
+  if(id==='feather') schedulePreview();
+  else paint();
+};
+$('wipe').oninput=()=>{updateTools(); paint();};
+$('open').onclick=()=>pick(openSource,true);
+$('choose').onclick=()=>source && mode==='compare'?pick(loadComparison):pick(openSource,true);
+$('addSources').onclick=()=>pick(files=>{
+  if(!source) return openSource(files);
+  if(!batchSplit()) $('perImage').checked=target().w===source.width && target().h===source.height;
+  sourceFiles.push(...files);
+  refreshSources();
+},true);
+$('perImage').onchange=updateSelection;
+$('after').onclick=()=>pick(loadComparison);
+async function loadComparison([file]) {
+  requireValue(source,'먼저 원본을 열어 주세요.');
+  compareImage=await decode(file);
+  $('compareSource').value='file';
+  updateTools(); refreshPreview();
+  if(Math.abs(compareImage.width/compareImage.height-source.width/source.height)>.005)
+    $('compareInfo').textContent='두 이미지의 비율이 달라 결과를 원본 크기에 맞춰 표시합니다.';
+}
+$('compareSource').onchange=()=>{updateTools(); fitView(); refreshPreview();};
+$('stage').ondragover=e=>{ e.preventDefault(); $('stage').classList.add('drag'); };
+$('stage').ondragleave=()=>$('stage').classList.remove('drag');
+$('stage').ondrop=e=>{
+  e.preventDefault(); $('stage').classList.remove('drag');
+  const files=Array.from(e.dataTransfer.files);
+  if(!files.length) return;
+  const action=!source?openSource:mode==='compare'?loadComparison:mode==='join'?loadBatch:mode==='patch'?loadPatch:openSource;
+  run(()=>action(files));
+};
 
-        <div class="btn-group">
-            <button class="btn-primary" id="download-single">💾 현재 영역 한 장으로 저장</button>
-            <button class="btn-secondary" id="download-split">🔲 해상도 유지하며 4장으로 분할 저장</button>
-        </div>
-        <p class="help-text">
-            * <b>해상도 유지 4장 분할:</b> 1/4 조각으로 자른 이미지를 <b>선택한 원본 해상도 크기로 다시 확대(업스케일링)</b>하여 4장으로 저장합니다.<br>
-            예) 1400x2100 설정 시, 4장의 이미지 모두 각각 1400x2100 해상도로 저장됩니다.
-        </p>
-    </div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
-    <script>
-        // --- 테마 토글 로직 ---
-        const themeToggleBtn = document.getElementById('theme-toggle');
-        themeToggleBtn.addEventListener('click', () => {
-            document.body.classList.toggle('dark-mode');
-            if (document.body.classList.contains('dark-mode')) {
-                themeToggleBtn.innerText = '☀️ 라이트 모드 켜기';
-            } else {
-                themeToggleBtn.innerText = '🌙 다크 모드 켜기';
-            }
-        });
-
-        // --- 크로퍼 에디터 로직 ---
-        let cropper;
-        const uploadInput = document.getElementById('upload');
-        const image = document.getElementById('image');
-        const editControls = document.getElementById('edit-controls');
-        const imgContainer = document.getElementById('img-container');
-        const widthInput = document.getElementById('width');
-        const heightInput = document.getElementById('height');
-        const presetRadios = document.querySelectorAll('input[name="preset"]');
-        const lockCustomCheckbox = document.getElementById('lock-custom');
-        const lockWrapper = document.getElementById('lock-wrapper');
-
-        uploadInput.addEventListener('change', function (e) {
-            const files = e.target.files;
-            if (files && files.length > 0) {
-                const file = files[0];
-                const reader = new FileReader();
-
-                reader.onload = function (e) {
-                    image.src = e.target.result;
-                    imgContainer.style.display = 'block';
-                    editControls.style.display = 'block';
-
-                    if (cropper) { cropper.destroy(); }
-
-                    cropper = new Cropper(image, {
-                        viewMode: 1,
-                        autoCropArea: 0.8,
-                        crop(event) {
-                            const selectedPreset = document.querySelector('input[name="preset"]:checked').value;
-                            if (selectedPreset === 'custom' && !lockCustomCheckbox.checked) {
-                                widthInput.value = Math.round(event.detail.width);
-                                heightInput.value = Math.round(event.detail.height);
-                            }
-                        }
-                    });
-                    
-                    document.querySelector('input[value="custom"]').checked = true;
-                    widthInput.disabled = false;
-                    heightInput.disabled = false;
-                    lockCustomCheckbox.checked = false; 
-                    updateLockUI(false);
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-
-        lockCustomCheckbox.addEventListener('change', function() {
-            if (!cropper) return;
-            const isCustom = document.querySelector('input[name="preset"]:checked').value === 'custom';
-            
-            if (isCustom) {
-                if (this.checked) {
-                    const w = parseFloat(widthInput.value) || 1;
-                    const h = parseFloat(heightInput.value) || 1;
-                    cropper.setAspectRatio(w / h);
-                } else {
-                    cropper.setAspectRatio(NaN);
-                    widthInput.value = Math.round(cropper.getData().width);
-                    heightInput.value = Math.round(cropper.getData().height);
-                }
-            }
-        });
-
-        function updateRatioIfLocked() {
-            if (lockCustomCheckbox.checked && document.querySelector('input[name="preset"]:checked').value === 'custom') {
-                const w = parseFloat(widthInput.value) || 1;
-                const h = parseFloat(heightInput.value) || 1;
-                cropper.setAspectRatio(w / h);
-            }
+async function readLayer(file) {
+  const img=await decode(file);
+  const thumb=thumbnail(img,Math.ceil(2200/(mode==='patch'?1:joinPlan.n))),icon=thumbnail(thumb,160);
+  const result={...newLayer(),file,img,thumb,icon:icon.toDataURL('image/jpeg',.84)};
+  release(icon);
+  return result;
+}
+function chooseTile() {
+  if(!joinPlan) return notice('원본과 분할 배치를 먼저 선택하세요.');
+  pick(async ([file])=>{
+    const s=await readLayer(file);
+    release(slots[active].thumb); slots[active]=s;
+    layersChanged();
+  });
+}
+function layersChanged() {
+  tool=''; renderSlots(); updateTools(); refreshPreview();
+}
+async function loadBatch(files) {
+  requireValue(joinPlan,'분할 배치를 먼저 적용하세요.');
+  const pending=new Map(),others=[];
+  for(const file of files.filter(f=>!f.name.endsWith('.json')).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))) {
+    const match=file.name.match(/(?:_tile_|^split_image_)(\d+)(?:_|\.)/i);
+    const index=match?Number(match[1])-1:-1;
+    if(index>=0 && index<slots.length && !pending.has(index)) pending.set(index,file);
+    else others.push(file);
+  }
+  for(let i=0;i<slots.length && others.length;i++) if(!pending.has(i)&&!slots[i].file) pending.set(i,others.shift());
+  requireValue(!others.length,'빈칸이 부족합니다. 교체할 칸을 선택하거나 새 배치를 만드세요.');
+  if([...pending.keys()].some(i=>slots[i].file) && !confirm('번호가 같은 기존 조각을 교체할까요?')) return;
+  const loaded=[];
+  for(const [i,file] of pending) {
+    progress(`조각 읽는 중 · ${loaded.length+1} / ${pending.size}`,loaded.length,pending.size);
+    loaded.push([i,await readLayer(file)]);
+  }
+  for(const [i,s] of loaded) { release(slots[i].thumb); slots[i]=s; }
+  active=loaded[0]?.[0]??active;
+  layersChanged();
+}
+$('batch').onclick=()=>pick(loadBatch,true);
+$('replace').onclick=chooseTile;
+$('removeSlot').onclick=()=>{
+  if(!slots[active]) return;
+  release(slots[active].thumb); slots[active]=newLayer(); layersChanged();
+};
+$('swap').onchange=()=>{
+  if(!$('swap').value) return;
+  const other=+$('swap').value;
+  [slots[active],slots[other]]=[slots[other],slots[active]];
+  active=other; layersChanged();
+};
+function allowReplace() { return !slots.some(s=>s.file) || confirm('기존 조각과 보정 내역을 비우고 새 분할 배치를 적용할까요?'); }
+$('useGrid').onclick=()=>run(()=>{
+  if(!allowReplace()) return;
+  setSize(mainSize || crop);
+  installGrid(createPlan('split')); setMode('join');
+});
+async function loadPatch([file]) {
+  const plan=patchPlan || createPlan('patch');
+  const s=await readLayer(file);
+  patchPlan=plan; release(patchLayer?.thumb); patchLayer=s;
+  showOriginal=false; tool=''; updateTools(); refreshPreview();
+}
+$('patchOpen').onclick=()=>pick(loadPatch);
+$('patchClear').onclick=()=>{
+  if(patchLayer && !confirm('현재 리터칭 결과를 지우고 영역을 다시 선택할까요?')) return;
+  release(patchLayer?.thumb); patchLayer=patchPlan=null; showOriginal=false;
+  tool='draw'; updateTools(); refreshPreview();
+};
+$('patchToggle').onclick=()=>{showOriginal=!showOriginal; updateTools(); paint();};
+function adjust(dx,dy) {
+  const s=layer();
+  s.dx=clamp(Math.round(dx),-source.width,source.width);
+  s.dy=clamp(Math.round(dy),-source.height,source.height);
+  $('dx').value=s.dx; $('dy').value=s.dy;
+  showOriginal=false; schedulePreview();
+}
+$('dx').onchange=$('dy').onchange=()=>adjust(+$('dx').value,+$('dy').value);
+$('undo').onclick=()=>{layer().strokes.pop(); updateTools(); refreshPreview();};
+$('resetLayer').onclick=()=>{Object.assign(layer(),{dx:0,dy:0,strokes:[]}); updateTools(); refreshPreview();};
+function joinSize() {
+  const {w,h}=joinPlan.area;
+  let scale=Number($('joinScale').value);
+  if(!scale) {
+    const ratios=joinPlan.tiles.map((t,i)=>{
+      const s=slots[i];
+      const ratio=s?.img?Math.min(s.img.width/t.output.w,s.img.height/t.output.h):1;
+      return ratio*Math.min(t.content.w/t.w,t.content.h/t.h);
+    });
+    scale=Math.max(1,Math.min(...ratios));
+  }
+  return bounds(Math.round(w*scale),Math.round(h*scale));
+}
+$('joinScale').onchange=updateTools;
+// 원본 좌표에서 패딩을 뺀 영역만 다시 읽는다.
+function contentRect(img,t) {
+  const c=t.content;
+  return [c.x*img.width/t.output.w,c.y*img.height/t.output.h,c.w*img.width/t.output.w,c.h*img.height/t.output.h];
+}
+function paintMask(ctx,s,sx,sy,x,y) {
+  ctx.save();
+  ctx.translate(x,y); ctx.scale(sx,sy);
+  ctx.fillStyle=ctx.strokeStyle='white'; ctx.lineJoin=ctx.lineCap='round';
+  for(const stroke of s.strokes) {
+    ctx.globalCompositeOperation=stroke.restore?'source-over':'destination-out';
+    ctx.lineWidth=stroke.width;
+    const [first,...rest]=stroke.points;
+    ctx.beginPath(); ctx.moveTo(...first);
+    if(!rest.length) {
+      ctx.arc(...first,stroke.width/2,0,Math.PI*2); ctx.fill();
+    } else {
+      for(const p of rest) ctx.lineTo(...p);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function ramp(distance,overlap,amount) {
+  if(!overlap) return 1;
+  if(!amount) return distance>=overlap/2?1:0;
+  return clamp(.5+(distance/overlap-.5)/amount,0,1);
+}
+function weights(count,offset,total,unit,before,after,partial,amount) {
+  const result=new Float32Array(count);
+  for(let i=0;i<count;i++) {
+    const d=(offset+i+.5)/unit;
+    result[i]=partial?(before?clamp(Math.min(d,total-d)/before,0,1):1):
+      ramp(d,before,amount)*ramp(total-d,after,amount);
+  }
+  return result;
+}
+// 줄 단위로 합성해 대형 이미지에서도 가중치 버퍼 크기를 제한한다.
+function compose(plan,layers,out,quick=false,only=-1,region=null) {
+  const partial=plan.kind==='patch';
+  const useBase=partial || layers.some(s=>!s.file);
+  const area=region || (partial?full(source):plan.area);
+  const sx=out.w/area.w,sy=out.h/area.h,amount=+$('feather').value/100;
+  const result=canvas(out.w,out.h),ctx=result.getContext('2d',{willReadFrequently:true});
+  const layerOnly=only>=0;
+  if(!layerOnly) ctx.drawImage(source,area.x,area.y,area.w,area.h,0,0,out.w,out.h);
+  const band=Math.min(out.h,Math.max(8,Math.floor(350000/out.w)));
+  const work=canvas(out.w,band),brush=work.getContext('2d',{willReadFrequently:true});
+  const mask=canvas(out.w,band),m=mask.getContext('2d',{willReadFrequently:true});
+  const sum=new Float32Array(out.w*band*5);
+  const tasks=[];
+  for(let i=0;i<layers.length;i++) {
+    const s=layers[i],t=plan.tiles[i];
+    if(!s.file || (layerOnly && only!==i)) continue;
+    const img=quick?s.thumb:s.img;
+    const x=Math.round((t.x+s.dx-area.x)*sx),y=Math.round((t.y+s.dy-area.y)*sy);
+    const w=Math.round((t.x+s.dx+t.w-area.x)*sx)-x,h=Math.round((t.y+s.dy+t.h-area.y)*sy)-y;
+    if(w<=0||h<=0) continue;
+    const f=partial?Math.min(t.w,t.h)*.25*amount:0;
+    const wx=weights(w,0,t.w,w/t.w,partial?f:t.left,t.right,partial,amount);
+    const wy=weights(h,0,t.h,h/t.h,partial?f:t.top,t.bottom,partial,amount);
+    tasks.push({s,t,img,x,y,w,h,wx,wy});
+  }
+  for(let row=0;row<out.h;row+=band) {
+    const rows=Math.min(band,out.h-row);
+    sum.fill(0);
+    const block=ctx.getImageData(0,row,out.w,rows),data=block.data;
+    for(const {s,t,img,x,y,w,h,wx,wy} of tasks) {
+      const left=Math.max(0,x),top=Math.max(row,y);
+      const width=Math.min(out.w,x+w)-left,height=Math.min(row+rows,y+h)-top;
+      if(width<=0||height<=0) continue;
+      brush.clearRect(0,0,width,height);
+      brush.drawImage(img,...contentRect(img,t),x-left,y-top,w,h);
+      const pixels=brush.getImageData(0,0,width,height).data;
+      let alpha=null;
+      if(s.strokes.length) {
+        m.fillStyle='white'; m.fillRect(0,0,width,height);
+        paintMask(m,s,w/t.w,h/t.h,x-left,y-top);
+        alpha=m.getImageData(0,0,width,height).data;
+      }
+      for(let j=0;j<height;j++) for(let k=0;k<width;k++) {
+        const index=(j*width+k)*4;
+        const pos=(top-row+j)*out.w+left+k;
+        const opacity=alpha?alpha[index+3]/255:1;
+        const weight=opacity*(layerOnly&&!$('softLayers').checked?1:wx[left-x+k]*wy[top-y+j]);
+        if(weight<=0) continue;
+        if(layerOnly) {
+          data[pos*4]=pixels[index]; data[pos*4+1]=pixels[index+1]; data[pos*4+2]=pixels[index+2];
+          data[pos*4+3]=pixels[index+3]*weight;
+        } else {
+          const a=weight*pixels[index+3],at=pos*5;
+          sum[at]+=a*pixels[index]; sum[at+1]+=a*pixels[index+1]; sum[at+2]+=a*pixels[index+2];
+          sum[at+3]+=a; sum[at+4]+=weight;
         }
-        widthInput.addEventListener('input', updateRatioIfLocked);
-        heightInput.addEventListener('input', updateRatioIfLocked);
+      }
+    }
+    if(!layerOnly) for(let pos=0;pos<rows*out.w;pos++) {
+      const at=pos*5,p=pos*4,weight=sum[at+4];
+      if(!weight) continue;
+      // 빈 조각과 맞닿는 경계에서는 부족한 가중치만큼 원본을 섞는다.
+      const under=useBase?Math.max(0,1-weight):0;
+      const oldAlpha=data[p+3]*under,combined=sum[at+3]+oldAlpha;
+      for(let c=0;c<3;c++) data[p+c]=combined?(sum[at+c]+data[p+c]*oldAlpha)/combined:0;
+      data[p+3]=combined/(weight+under);
+    }
+    ctx.putImageData(block,0,row);
+  }
+  release(work); release(mask);
+  return result;
+}
+let frame=0;
+function schedulePreview() {
+  if(!frame) frame=requestAnimationFrame(refreshPreview);
+}
+function refreshPreview() {
+  cancelAnimationFrame(frame); frame=0;
+  release(preview); preview=null; previewRegion=null;
+  if(!source) return;
+  const join=viewingJoin();
+  const partial=mode==='patch'||(mode==='compare' && $('compareSource').value==='patch');
+  if((join && slots.some(s=>s.file)) || (partial && patchLayer)) {
+    const area=displayArea();
+    const compare=mode==='compare';
+    let scale=Math.min(1,1600/Math.max(area.w,area.h));
+    if(compare && transform) {
+      // 확대 비교에서는 현재 화면에 보이는 구역만 원본 조각에서 다시 읽는다.
+      const {left,top,scale:ratio}=transform;
+      const x=Math.max(0,Math.floor(-left/ratio)),y=Math.max(0,Math.floor(-top/ratio));
+      const w=Math.min(area.w,Math.ceil((view.clientWidth-left)/ratio))-x;
+      const h=Math.min(area.h,Math.ceil((view.clientHeight-top)/ratio))-y;
+      previewRegion={x:area.x+x,y:area.y+y,w,h};
+      scale=Math.min(2,window.devicePixelRatio||1)*ratio;
+    }
+    const r=previewRegion || area;
+    const out=bounds(Math.max(1,Math.round(r.w*scale)),Math.max(1,Math.round(r.h*scale)));
+    preview=compose(join?joinPlan:patchPlan,join?slots:[patchLayer],out,!compare,-1,previewRegion);
+  }
+  paint();
+}
 
-        function updateLockUI(disabled) {
-            lockCustomCheckbox.disabled = disabled;
-            if (disabled) {
-                lockWrapper.classList.add('disabled');
-            } else {
-                lockWrapper.classList.remove('disabled');
-            }
+// 이미지 파일은 이미 압축되어 있어 ZIP에는 저장 방식으로 기록한다.
+const crcTable=Uint32Array.from({length:256},(_,i)=>{
+  let v=i;
+  for(let bit=0;bit<8;bit++) v=(v>>>1)^((v&1)?0xedb88320:0);
+  return v;
+});
+class Archive {
+  constructor() { this.parts=[]; this.central=[]; this.offset=0; }
+  async add(name,blob) {
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const path=new TextEncoder().encode(name);
+    let crc=-1;
+    for(let i=0;i<bytes.length;i++) crc=crcTable[(crc^bytes[i])&255]^(crc>>>8);
+    const header=new DataView(new ArrayBuffer(30));
+    header.setUint32(0,0x04034b50,true);
+    header.setUint16(4,20,true); header.setUint16(6,0x800,true);
+    header.setUint16(12,33,true);
+    header.setUint32(14,~crc,true);
+    header.setUint32(18,blob.size,true); header.setUint32(22,blob.size,true);
+    header.setUint16(26,path.length,true);
+    const entry=new DataView(new ArrayBuffer(46+path.length));
+    entry.setUint32(0,0x02014b50,true); entry.setUint16(4,20,true);
+    new Uint8Array(entry.buffer,6,26).set(new Uint8Array(header.buffer,4));
+    entry.setUint32(42,this.offset,true);
+    new Uint8Array(entry.buffer,46).set(path);
+    this.parts.push(header.buffer,path,blob); this.central.push(entry.buffer);
+    this.offset+=30+path.length+blob.size;
+    requireValue(this.offset<0x100000000,'ZIP 용량이 4GB를 초과합니다. 이미지 수나 해상도를 줄이세요.');
+  }
+  finish() {
+    const directorySize=this.central.reduce((len,p)=>len+p.byteLength,0);
+    requireValue(this.central.length<65535 && this.offset+directorySize+22<0x100000000,
+      'ZIP 한도를 초과합니다. 이미지 수나 해상도를 줄이세요.');
+    const end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,this.central.length,true); end.setUint16(10,this.central.length,true);
+    end.setUint32(12,directorySize,true);
+    end.setUint32(16,this.offset,true);
+    return new Blob([...this.parts,...this.central,end.buffer],{type:'application/zip'});
+  }
+}
+function download(blob,name) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function encode(c,type=format) {
+  if(type==='jpeg') {
+    const ctx=c.getContext('2d');
+    ctx.globalCompositeOperation='destination-over';
+    ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  }
+  return new Promise((resolve,reject)=>{
+    c.toBlob(blob=>{
+      release(c);
+      if(!blob) reject(Error('이미지 저장 실패. 해상도를 줄여 주세요.'));
+      else if(blob.type!=='image/'+type) reject(Error('이 브라우저에서는 해당 형식으로 저장할 수 없습니다. PNG를 선택하세요.'));
+      else resolve(blob);
+    },'image/'+type,+$('quality').value/100);
+  });
+}
+const ext=()=>format==='jpeg'?'jpg':format;
+function extractTile(tile,img=source) {
+  const c=canvas(tile.output.w,tile.output.h),ctx=c.getContext('2d'),r=tile.content;
+  ctx.drawImage(img,tile.x,tile.y,tile.w,tile.h,r.x,r.y,r.w,r.h);
+  return c;
+}
+function suffix(plan) { return plan.kind==='patch'?'patch':`${plan.n}x${plan.n}_ov${plan.ox}-${plan.oy}`; }
+const jsonBlob=plan=>new Blob([JSON.stringify(plan,null,2)],{type:'application/json'});
+const planName=plan=>`${base}_${suffix(plan)}_layout.json`;
+function validSize(r) { return r && [r.w,r.h].every(v=>Number.isSafeInteger(v)&&v>0); }
+function inside(r,a) {
+  return validSize(r) && Number.isSafeInteger(r.x) && Number.isSafeInteger(r.y)
+    && r.x>=a.x && r.y>=a.y && r.x+r.w<=a.x+a.w && r.y+r.h<=a.y+a.h;
+}
+function validate(plan) {
+  requireValue(source,'좌표를 저장할 때 사용한 원본을 먼저 여세요.');
+  const error='좌표 파일의 형식이나 범위가 올바르지 않습니다.';
+  requireValue(plan?.version===1 && ['patch','split'].includes(plan.kind) && validSize(plan.original),error);
+  requireValue(plan.original.w===source.width && plan.original.h===source.height,'원본 해상도가 좌표 파일과 다릅니다. 같은 원본을 열어 주세요.');
+  const isPatch=plan.kind==='patch';
+  requireValue((isPatch?plan.n===1:[2,3,4].includes(plan.n)) && inside(plan.area,full(source)) &&
+    Array.isArray(plan.tiles) && plan.tiles.length===plan.n**2,error);
+  for(const t of plan.tiles) {
+    requireValue(inside(t,plan.area) && validSize(t.output) && inside(t.content,bounds(t.output.w,t.output.h)),error);
+    if(!isPatch) requireValue([t.left,t.right,t.top,t.bottom].every(v=>Number.isInteger(v)&&v>=0&&v<=Math.max(t.w,t.h)),error);
+  }
+}
+async function importPlan([file]) {
+  requireValue(file.size<1000000,'작업실에서 저장한 좌표 JSON 파일을 선택하세요.');
+  let plan;
+  try { plan=JSON.parse(await file.text()); } catch { throw Error('좌표 JSON 파일을 읽지 못했습니다.'); }
+  validate(plan);
+  if(plan.kind==='split') {
+    if(!allowReplace()) return;
+    installGrid(plan); setMode('join');
+  } else {
+    if(patchLayer && !confirm('현재 리터칭 결과를 지우고 좌표를 열까요?')) return;
+    release(patchLayer?.thumb);
+    patchLayer=null;
+    patch={...plan.area}; patchPlan=plan;
+    if(mode==='patch') setSize(plan.tiles[0].output);
+    patchSize=plan.tiles[0].output;
+    setMode('patch');
+  }
+  notice('저장한 배치를 불러왔습니다.');
+}
+each('.importPlan',b=>b.onclick=()=>pick(importPlan,false,'.json,application/json'));
+$('planSave').onclick=()=>run(()=>{
+  const plan=planForTab();
+  requireValue(plan,'저장할 배치가 없습니다.');
+  download(jsonBlob(plan),planName(plan));
+});
+$('single').onclick=()=>run(async()=>{
+  requireValue(source,'원본 이미지를 열어 주세요.');
+  const out=target();
+  requireValue(validSize(out),'저장 크기를 확인하세요.');
+  const c=canvas(out.w,out.h);
+  c.getContext('2d').drawImage(source,crop.x,crop.y,crop.w,crop.h,0,0,out.w,out.h);
+  download(await encode(c),`${base}_crop.${ext()}`); saveSize(out);
+});
+$('cancelSplit').onclick=()=>{cancelRequested=true;};
+async function exportSplit(zipped) {
+  const firstPlan=createPlan('split');
+  const multiple=batchSplit(),count=sourceFiles.length;
+  if(!multiple && !allowReplace()) return;
+  const zip=zipped?new Archive():null;
+  const tilesPerImage=n*n;
+  requireValue(count*(tilesPerImage+1)<65535,'파일이 너무 많습니다. 이미지 수를 줄이세요.');
+  cancelRequested=false;
+  $('cancelSplit').hidden=!multiple;
+  $('batchError').textContent='';
+  for(const [index,file] of sourceFiles.entries()) {
+    let img;
+    try {
+      // 첫 장은 미리보기에서 재사용하고 나머지는 한 장씩 읽고 해제한다.
+      img=index===0?source:await decode(file);
+      const plan=index===0?firstPlan:createPlan('split',img,sourceName(file));
+      const folder=multiple?`${String(index+1).padStart(3,'0')}_${plan.name}/`:'';
+      const prefix=folder+plan.name;
+      for(const [i,tile] of plan.tiles.entries()) {
+        const label=multiple?`원본 ${index+1} / ${count} · `:'';
+        progress(`${label}분할 중 ${i+1} / ${tilesPerImage}`,index*tilesPerImage+i,count*tilesPerImage);
+        await nextFrame();
+        if(cancelRequested) break;
+        const blob=await encode(extractTile(tile,img));
+        const name=`${prefix}_tile_${String(i+1).padStart(2,'0')}_${suffix(plan)}.${ext()}`;
+        if(zip) await zip.add(name,blob);
+        else {
+          download(blob,name);
+          await new Promise(resolve=>setTimeout(resolve,300));
         }
-
-        presetRadios.forEach(radio => {
-            radio.addEventListener('change', function() {
-                if (!cropper) return;
-
-                if (this.value === 'custom') {
-                    updateLockUI(false);
-                    widthInput.disabled = false;
-                    heightInput.disabled = false;
-                    
-                    if (lockCustomCheckbox.checked) {
-                        const w = parseFloat(widthInput.value) || 1;
-                        const h = parseFloat(heightInput.value) || 1;
-                        cropper.setAspectRatio(w / h);
-                    } else {
-                        cropper.setAspectRatio(NaN);
-                        widthInput.value = Math.round(cropper.getData().width);
-                        heightInput.value = Math.round(cropper.getData().height);
-                    }
-                } else {
-                    const dimensions = this.value.split('x');
-                    widthInput.value = parseInt(dimensions[0]);
-                    heightInput.value = parseInt(dimensions[1]);
-                    widthInput.disabled = true;
-                    heightInput.disabled = true;
-                    
-                    updateLockUI(true); 
-                    cropper.setAspectRatio(parseFloat(this.dataset.ratio));
-                }
-            });
-        });
-
-        function downloadCanvasAsImage(canvas, baseFilename) {
-            const format = document.querySelector('input[name="format"]:checked').value;
-            const mimeType = `image/${format}`;
-            const extension = format === 'jpeg' ? 'jpg' : format;
-            const finalFilename = `${baseFilename}.${extension}`;
-            const quality = 0.9; 
-
-            canvas.toBlob(function (blob) {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = finalFilename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            }, mimeType, quality);
-        }
-
-        document.getElementById('download-single').addEventListener('click', function () {
-            if (!cropper) return;
-
-            const targetWidth = parseInt(widthInput.value);
-            const targetHeight = parseInt(heightInput.value);
-
-            if (!targetWidth || !targetHeight) {
-                alert("가로와 세로 해상도를 확인해주세요."); return;
-            }
-
-            const croppedCanvas = cropper.getCroppedCanvas();
-            const resizedCanvas = document.createElement('canvas');
-            resizedCanvas.width = targetWidth;
-            resizedCanvas.height = targetHeight;
-            const ctx = resizedCanvas.getContext('2d');
-            
-            const format = document.querySelector('input[name="format"]:checked').value;
-            if(format === 'jpeg') {
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, targetWidth, targetHeight);
-            }
-            
-            ctx.drawImage(croppedCanvas, 0, 0, targetWidth, targetHeight);
-            downloadCanvasAsImage(resizedCanvas, 'edited_image');
-        });
-
-        document.getElementById('download-split').addEventListener('click', function () {
-            if (!cropper) return;
-
-            const targetWidth = parseInt(widthInput.value);
-            const targetHeight = parseInt(heightInput.value);
-            const originalCroppedCanvas = cropper.getCroppedCanvas();
-            
-            const baseCanvas = document.createElement('canvas');
-            baseCanvas.width = targetWidth;
-            baseCanvas.height = targetHeight;
-            const baseCtx = baseCanvas.getContext('2d');
-
-            const format = document.querySelector('input[name="format"]:checked').value;
-            if(format === 'jpeg') {
-                baseCtx.fillStyle = '#FFFFFF';
-                baseCtx.fillRect(0, 0, targetWidth, targetHeight);
-            }
-
-            baseCtx.drawImage(originalCroppedCanvas, 0, 0, targetWidth, targetHeight);
-
-            const halfW = Math.floor(targetWidth / 2);
-            const halfH = Math.floor(targetHeight / 2);
-            
-            const pieces = [
-                { x: 0, y: 0, name: '1_top_left' },
-                { x: halfW, y: 0, name: '2_top_right' },
-                { x: 0, y: halfH, name: '3_bottom_left' },
-                { x: halfW, y: halfH, name: '4_bottom_right' }
-            ];
-
-            pieces.forEach((piece, index) => {
-                const pieceCanvas = document.createElement('canvas');
-                pieceCanvas.width = targetWidth;
-                pieceCanvas.height = targetHeight;
-                const ctx = pieceCanvas.getContext('2d');
-                
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = 'high';
-
-                ctx.drawImage(baseCanvas, piece.x, piece.y, halfW, halfH, 0, 0, targetWidth, targetHeight);
-
-                setTimeout(() => {
-                    downloadCanvasAsImage(pieceCanvas, `split_image_${piece.name}`);
-                }, index * 300);
-            });
-        });
-    </script>
+      }
+      if(cancelRequested) return notice('일괄 분할을 취소했습니다.');
+      if(zip) await zip.add(`${prefix}_${suffix(plan)}_layout.json`,jsonBlob(plan));
+    } catch(error) {
+      if(multiple) $('batchError').textContent=`${index+1}번 ${file.name} · ${error.message}`;
+      throw error;
+    } finally {
+      if(img && img!==source) img.removeAttribute('src');
+    }
+  }
+  if(zip) {
+    const stem=multiple?`split_${count}images`:base;
+    download(zip.finish(),`${stem}_${suffix(firstPlan)}.zip`);
+  }
+  if(!raw() && !useOriginalSize()) saveSize(target());
+  if(!multiple || !slots.some(s=>s.file)) installGrid(firstPlan);
+  if(multiple) notice(`원본 ${count}장 · 조각 ${count*tilesPerImage}개와 좌표 파일을 ZIP에 담았습니다.`);
+  else notice(zip?'분할 ZIP에 조각과 좌표를 담았습니다.':'브라우저에서 여러 파일 다운로드를 허용해 주세요.');
+}
+$('splitZip').onclick=()=>run(()=>exportSplit(true));
+$('separate').onclick=()=>run(()=>exportSplit(false));
+$('extract').onclick=()=>run(async()=>{
+  const plan=createPlan('patch');
+  const blob=await encode(extractTile(plan.tiles[0]));
+  download(blob,`${base}_patch_${patch.x}_${patch.y}.${ext()}`);
+  patchPlan=plan; saveSize(target()); updateTools();
+});
+$('merge').onclick=()=>run(async()=>{
+  requireValue(slots.some(s=>s.file),'합칠 조각을 먼저 추가하세요.');
+  const c=compose(joinPlan,slots,joinSize());
+  download(await encode(c),`${base}_merged.${ext()}`);
+});
+$('patchSave').onclick=()=>run(async()=>{
+  const c=compose(patchPlan,[patchLayer],full(source));
+  download(await encode(c),`${base}_retouched.${ext()}`);
+});
+$('layers').onclick=()=>run(async()=>{
+  requireValue(slots.some(s=>s.file),'레이어로 저장할 조각을 추가하세요.');
+  const zip=new Archive();
+  const out=joinSize();
+  for(const [i,s] of slots.entries()) {
+    if(!s.file) continue;
+    progress(`레이어 저장 중 · ${i+1} / ${slots.length}`,i,slots.length);
+    await nextFrame();
+    const c=compose(joinPlan,slots,out,false,i);
+    await zip.add(`${base}_layer_${String(i+1).padStart(2,'0')}.png`,await encode(c,'png'));
+  }
+  download(zip.finish(),base+'_layers.zip');
+});
+setMode('crop');
+</script>
 </body>
 </html>
